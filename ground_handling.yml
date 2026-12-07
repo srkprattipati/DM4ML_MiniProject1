@@ -1,0 +1,36 @@
+
+source: ground_handling
+description: Airport ground-handling records containing boarding, aircraft turnaround and departure information.
+owner:
+  team: Airport Operations
+system: Ground handling CSV files
+delivery: Daily CSV files, incremental ingestion tracked by source filename
+freshness:
+  expected_update: Ground-handling records are delivered daily after flight operations.
+  max_staleness_hours: 24
+schema:
+  - {name: op_date, type: date, nullable: false, description: "Local operating date"}
+  - {name: flight_id, type: string, nullable: false}
+  - {name: airport, type: string, nullable: false, allowed: [DEL, BOM, BLR, HYD, MAA, CCU, PNQ, AMD, GOI, LKO, ATQ, COK]}
+  - {name: aircraft_reg, type: string}
+  - {name: gate, type: string}
+  - {name: onblock_utc, type: timestamp (UTC)}
+  - {name: boarding_start_utc, type: timestamp (UTC)}
+  - {name: doors_closed_utc, type: timestamp (UTC)}
+  - {name: offblock_utc, type: timestamp (UTC)}
+  - {name: delay_code, type: string}
+  - {name: delay_minutes, type: integer}
+  - {name: pax_boarded, type: integer}
+  - {name: bags_loaded, type: integer}
+  - {name: _source_file, type: string}
+  - {name: _ingested_at, type: string}
+quality_rules:
+  - flight_id must match a flight in the schedule
+  - airport must be one of the supported airport codes
+  - op_date must be a valid operating date
+  - boarding_start_utc must not be after doors_closed_utc when both are present
+  - doors_closed_utc must not be after offblock_utc when both are present
+  - delay_minutes must be non-negative when present
+  - pax_boarded and bags_loaded must be non-negative integers when present
+  - missing onblock_utc and delay_minutes are reported as warnings
+change_policy: Airport Operations announces schema changes one week ahead in the client inbox.

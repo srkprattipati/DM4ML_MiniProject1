@@ -1,0 +1,30 @@
+# Worked example of a data contract (provided by the course). Write one like it for each other source.
+source: flights
+description: SkyLine's flight schedule - one row per flight, kept at its latest version.
+owner:
+  team: Network Planning (scheduling system)
+  contact: network-planning@skyline.example
+system: schedule.sqlite, table `flights`
+delivery: database table, changes detected with updated_at (incremental)
+freshness:
+  expected_update: when a flight is added, retimed or cancelled
+  max_staleness_hours: 6
+schema:
+  - {name: flight_id, type: string, nullable: false, key: true, description: "flight_no + '-' + flight_date"}
+  - {name: flight_no, type: string, nullable: false}
+  - {name: flight_date, type: date, nullable: false, description: "local (IST) operating date"}
+  - {name: origin, type: string, nullable: false, allowed: [DEL, BOM, BLR, HYD, MAA, CCU, PNQ, AMD, GOI, LKO, ATQ, COK]}
+  - {name: destination, type: string, nullable: false}
+  - {name: aircraft_reg, type: string, nullable: false}
+  - {name: aircraft_type, type: string, allowed: [A320neo, A321neo, ATR72]}
+  - {name: sched_dep_local, type: "timestamp, IST (UTC+05:30), no zone marker", nullable: false}
+  - {name: sched_arr_local, type: "timestamp, IST (UTC+05:30), no zone marker", nullable: false}
+  - {name: status, type: string, allowed: [scheduled, cancelled]}
+  - {name: version, type: integer, description: "increases on every retime or cancellation"}
+  - {name: created_at, type: timestamp (UTC, ISO-8601), nullable: false}
+  - {name: updated_at, type: timestamp (UTC, ISO-8601), nullable: false}
+quality_rules:
+  - flight_id is unique and not null
+  - origin differs from destination
+  - sched_arr_local is after sched_dep_local
+change_policy: Network Planning announces column changes one week ahead in the client inbox.

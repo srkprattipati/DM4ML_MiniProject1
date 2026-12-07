@@ -1,0 +1,32 @@
+
+source: weather
+description: Airport weather observations and forecasts used for pre-departure delay prediction.
+owner:
+  team: Meteorology Operations
+system: Mock weather API
+delivery: Paginated HTTP API, incremental changes detected with updated_at
+freshness:
+  expected_update: Forecasts are issued daily; observations are updated throughout the day.
+  max_staleness_hours: 6
+schema:
+  - {name: record_id, type: string, nullable: false, key: true}
+  - {name: airport, type: string, nullable: false, allowed: [DEL, BOM, BLR, HYD, MAA, CCU, PNQ, AMD, GOI, LKO, ATQ, COK]}
+  - {name: record_type, type: string, nullable: false, allowed: [forecast, observation]}
+  - {name: issued_at_utc, type: timestamp (UTC), nullable: false}
+  - {name: valid_from_utc, type: timestamp (UTC), nullable: false}
+  - {name: valid_to_utc, type: timestamp (UTC), nullable: false}
+  - {name: condition, type: string, allowed: [clear, cloudy, haze, fog, thunderstorm]}
+  - {name: visibility_m, type: integer}
+  - {name: wind_kt, type: integer}
+  - {name: precip_mm, type: float}
+  - {name: thunder_prob, type: integer}
+  - {name: updated_at_utc, type: timestamp (UTC), nullable: false}
+quality_rules:
+  - record_id is unique and not null
+  - airport must be one of the supported airport codes
+  - record_type must be forecast or observation
+  - valid_to_utc must be after valid_from_utc
+  - issued_at_utc and updated_at_utc must be valid UTC timestamps
+  - visibility_m, wind_kt and precip_mm must be non-negative when present
+  - thunder_prob must be between 0 and 100 when present
+change_policy: Meteorology Operations announces schema changes one week ahead in the client inbox.

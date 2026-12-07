@@ -1,0 +1,29 @@
+
+source: flight_events
+description: Flight lifecycle events recording gate assignment, boarding, departure and arrival milestones.
+owner:
+  team: Flight Operations
+system: Flight events JSONL files
+delivery: Daily newline-delimited JSON files, incremental ingestion tracked by source filename
+freshness:
+  expected_update: Events are generated as flight operations progress and delivered in daily files.
+  max_staleness_hours: 24
+schema:
+  - {name: event_id, type: string, nullable: false, key: true}
+  - {name: flight_id, type: string, nullable: false}
+  - {name: aircraft_reg, type: string}
+  - {name: airport, type: string, nullable: false, allowed: [DEL, BOM, BLR, HYD, MAA, CCU, PNQ, AMD, GOI, LKO, ATQ, COK]}
+  - {name: event_type, type: string, nullable: false, allowed: [GATE_ASSIGNED, BOARDING, OFFBLOCK, TAKEOFF, LANDING, ONBLOCK]}
+  - {name: event_ts_utc, type: timestamp (UTC), nullable: false}
+  - {name: received_ts_utc, type: timestamp (UTC), nullable: false}
+  - {name: gate, type: string}
+quality_rules:
+  - event_id must be present and unique in the deduplicated staging data
+  - flight_id must match a flight in the schedule
+  - event_type must be one of the six supported event types
+  - airport must be one of the supported airport codes
+  - event_ts_utc and received_ts_utc must be valid UTC timestamps
+  - received_ts_utc must not precede event_ts_utc
+  - duplicate event IDs in raw data are resolved by retaining the latest received event in staging
+  - event timestamps must follow the expected flight lifecycle order
+change_policy: Flight Operations announces schema changes one week ahead in the client inbox.
